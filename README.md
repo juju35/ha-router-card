@@ -1,5 +1,6 @@
 # ha-router-card
 
+<!-- ha-marketplace:exclude-start -->
 [![Marketplace](https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg)](https://www.home-assistant.io/integrations/marketplace/)
 [![HACS Validation](https://github.com/juju35/ha-router-card/actions/workflows/hacs.yml/badge.svg)](https://github.com/juju35/ha-router-card/actions/workflows/hacs.yml)
 [![Validate](https://github.com/juju35/ha-router-card/actions/workflows/validate.yml/badge.svg)](https://github.com/juju35/ha-router-card/actions/workflows/validate.yml)
@@ -7,6 +8,7 @@
 [![Release](https://img.shields.io/github/v/release/juju35/ha-router-card)](https://github.com/juju35/ha-router-card/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/juju35/ha-router-card/blob/main/LICENSE)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/julienstep9)
+<!-- ha-marketplace:exclude-end -->
 
 <p align="center"><img src="https://raw.githubusercontent.com/juju35/ha-router-card/main/images/icon.svg" alt="Router Card" width="120"></p>
 
@@ -103,6 +105,7 @@ Each section shows only what the integration exposes. Built-in integrations ship
 
 Set `device` to the device id of a router, firewall or access point of another integration (the device page's address ends with it): the card recognises its entities by their kind and their names (`download` / `rx` / `in`, `cpu`, `memory`, `uptime`, `wan`, `clients`…) and shows what it finds, in the integration's neutral colours. Open an issue to add the integration's branding and anything the card misses.
 
+<!-- ha-marketplace:exclude-start -->
 ## Installation
 
 ### Via the Marketplace (recommended)
@@ -128,6 +131,7 @@ Or manually:
    - URL: `/local/router-card.js`
    - Type: **JavaScript Module**
 4. Clear your browser cache and refresh
+<!-- ha-marketplace:exclude-end -->
 
 ## Configuration
 
