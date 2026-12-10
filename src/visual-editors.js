@@ -105,8 +105,6 @@ export class RouterEditorBase extends HTMLElement {
     if (!this._hass || !this._config) return;
     if (!this._form) {
       this._form = document.createElement("ha-form");
-      // The pickers of `entities` share their names with no other field: their own labels.
-      this._form.computeLabel = (s) => t(this._hass, this._config, EDITOR_ENTITIES.has(s.name) ? `ent_${s.name}` : s.name);
       this._form.computeHelper = (s) => (STRINGS.en[`${s.name}_helper`] ? t(this._hass, this._config, `${s.name}_helper`) : undefined);
       this._form.addEventListener("value-changed", (ev) => {
         ev.stopPropagation();
@@ -138,15 +136,18 @@ export class RouterEditorBase extends HTMLElement {
       this._form.data = data;
     }
     // The schema (devices, detected kind, language) is built again only when the registries, the set of states, the
-    // device or the language changed, and handed to the form only when it differs, so ha-form does not re-render for
-    // nothing.
-    const deps = [index(this._hass), this._hass.devices, this._config.device, lang(this._hass, this._config)];
+    // device, the language or its translations changed (a translated text stands for them: the language's file may
+    // load after a first render in English, scripts/i18n-split.mjs), and handed to the form only when it differs, so
+    // ha-form does not re-render for nothing; with a new label function then, so the field names follow.
+    const deps = [index(this._hass), this._hass.devices, this._config.device, lang(this._hass, this._config), t(this._hass, this._config, "lang_auto")];
     if (!sameSig(deps, this._schemaDeps)) {
       this._schemaDeps = deps;
       const schema = this._schema();
-      const key = JSON.stringify(schema);
+      const key = JSON.stringify([deps[3], schema]);
       if (key !== this._schemaKey) {
         this._schemaKey = key;
+        // The pickers of `entities` share their names with no other field: their own labels.
+        this._form.computeLabel = (s) => t(this._hass, this._config, EDITOR_ENTITIES.has(s.name) ? `ent_${s.name}` : s.name);
         this._form.schema = schema;
       }
     }
