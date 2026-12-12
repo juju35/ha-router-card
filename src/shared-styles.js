@@ -213,11 +213,13 @@ export const DIALOG_STYLE = `
   .modal h3 .icon { width: 20px; height: 20px; color: var(--rc-accent); }
   .modal .hint { font-size: 13px; color: var(--secondary-text-color); line-height: 1.4; }
   .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2px; }
-  .modal button.act { border: 0; border-radius: 8px; padding: 8px 14px; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
-  .modal button.cancel { background: var(--secondary-background-color, rgba(127,127,127,.12)); color: var(--primary-text-color); }
-  .modal button.danger { background: color-mix(in srgb, var(--rc-brand) 16%, transparent); color: var(--primary-text-color); }
-  .modal button.cancel:hover { background: color-mix(in srgb, var(--secondary-text-color) 16%, var(--secondary-background-color, transparent)); }
-  .modal button.danger:hover { background: color-mix(in srgb, var(--rc-brand) 26%, transparent); }
+  /* No filled button (ha-* charter): an outline on a see-through face, the popup's action (restart) outlined in red;
+     the padding is 1 px less than before the outline, so the buttons keep their size. */
+  .modal button.act { box-sizing: border-box; border-radius: 18px; padding: 7px 13px; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;
+                      background: transparent; border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); color: var(--primary-text-color); }
+  .modal button.cancel:hover { background: color-mix(in srgb, var(--rc-accent) 8%, transparent); border-color: color-mix(in srgb, var(--rc-accent) 40%, transparent); }
+  .modal button.danger { border-color: color-mix(in srgb, var(--rc-crit) 60%, transparent); color: color-mix(in srgb, var(--rc-crit) 40%, var(--primary-text-color, #212121)); }
+  .modal button.danger:hover { background: color-mix(in srgb, var(--rc-crit) 8%, transparent); border-color: color-mix(in srgb, var(--rc-crit) 40%, transparent); }
 `;
 
 // Sparkline of a series of [time (ms), value] points (24 h of 5-minute means), on a real time axis: x is the point's

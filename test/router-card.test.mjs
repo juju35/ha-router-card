@@ -435,6 +435,28 @@ test("the editor hands its data and schema to the form only when they change, no
   assert.equal(form.data.show_lan, false);
 });
 
+test("the editor sets its schema and labels again once the language's translations are in", () => {
+  const { RouterCardEditor, STRINGS } = load("router-card.js", ["RouterCardEditor", "STRINGS"]);
+  const hass = { ...integrations.firewalla, language: "fr" };
+  // Until its file has loaded, a language reads the English texts (scripts/i18n-split.mjs).
+  const fr = { ...STRINGS.fr };
+  for (const k of Object.keys(fr)) STRINGS.fr[k] = STRINGS.en[k];
+  const ed = new RouterCardEditor();
+  ed.appendChild = () => {};
+  ed.setConfig({ type: "custom:router-card", device: discover(hass, undefined, {}).id });
+  ed.hass = hass;
+  const form = ed._form;
+  const [schema, label] = [form.schema, form.computeLabel];
+  assert.equal(label({ name: "language" }), STRINGS.en.language);
+  Object.assign(STRINGS.fr, fr);
+  // The redraw the translations loader asks for once the file is in.
+  ed.setConfig(ed._config);
+  assert.notEqual(form.schema, schema);
+  assert.notEqual(form.computeLabel, label);
+  assert.ok(JSON.stringify(form.schema).includes(JSON.stringify(fr.lang_auto)));
+  assert.equal(form.computeLabel({ name: "language" }), fr.language);
+});
+
 test("the registry index is reused for the same states object and rebuilt when a registered entity gets a state", () => {
   const { index } = load("router-card.js", ["index"]);
   const hass = { ...integrations.unifi };
@@ -466,4 +488,20 @@ test("the mini card's height follows its content and the view re-measures it on 
   assert.deepEqual(events, ["iron-resize"]);
   card._zoom(true);
   assert.deepEqual(events, ["iron-resize"]);
+});
+
+test("charter: no filled button — an outline on a see-through face, in the popup too; tiles with a 10 px radius", () => {
+  const { BASE_STYLE, BANNER_STYLE, DIALOG_STYLE } = load("router-card.js", ["BASE_STYLE", "BANNER_STYLE", "DIALOG_STYLE"]);
+  const css = BASE_STYLE + BANNER_STYLE + DIALOG_STYLE;
+  // Every rule that styles a button (outside of hover) leaves its face see-through.
+  for (const [, sel, body] of css.matchAll(/([^{}]*(?:button|\.action|\.zoom)[^{}]*)\{([^}]*)\}/g)) {
+    // The round buttons on the illustrated banner keep their frosted face (ha-* charter).
+    if (/:hover|\.banner/.test(sel)) continue;
+    const bg = body.match(/background(?:-color)?:\s*([^;]+)/);
+    if (bg) assert.match(bg[1].trim(), /^(none|transparent)$/, `${sel.trim()} is filled: ${bg[1]}`);
+  }
+  assert.match(DIALOG_STYLE, /\.modal button\.act \{[^}]*border: 1px solid color-mix\(in srgb, var\(--primary-text-color, #212121\) 18%, transparent\)/);
+  assert.match(DIALOG_STYLE, /\.modal button\.act \{[^}]*border-radius: 18px/);
+  assert.match(DIALOG_STYLE, /\.modal button\.danger \{ border-color: color-mix\(in srgb, var\(--rc-crit\) 60%, transparent\)/);
+  assert.match(BASE_STYLE, /\.tile \{[^}]*border-radius: 10px/);
 });

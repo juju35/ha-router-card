@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.6 - 2026-12-10
+
+### Fixes
+- Translations: a card built while its language file was loading, before being attached to the page (masonry view, cached view, cold start of the iOS app), is redrawn once the file is in instead of staying in English. A file that fails to load is fetched again (after 1, 2, 4, 8 then 16 s), and the language picked in Home Assistant is fetched as soon as the card loads, along with the page's.
+- Visual editor: option labels and choices are translated again once the language's file is in.
+- Restart popup: outlined buttons on a see-through face, like the other ha-* cards (no filled button), the Restart button outlined in red; same size as before.
+
 ## 1.5.5 - 2026-12-10
 
 ### Fixes
