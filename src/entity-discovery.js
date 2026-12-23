@@ -256,18 +256,26 @@ export const kindOf = (profile, dev, config) => {
   return profile.kinds?.find((x) => x.re.test(ids))?.kind || profile.kind;
 };
 
+/** True for a network device with entities no client has (`unitKeys`): UniFi's "Track network devices" gives its access
+ *  points, switches and gateway a tracker, like its clients (#44). */
+export const isUnit = (profile, entries) => !!profile.unitKeys && !!entries?.some((e) => e.platform === profile.platform && profile.unitKeys.includes(e.translation_key));
+
 /** A network device of the router (mesh unit, access point, switch): { id, name, model, online, clients, entity }, or
  *  null when its entities tell neither its state nor its clients. */
 export const nodeOf = (hass, profile, dev, entries) => {
   let online = null;
   let clients = null;
   let first = null;
+  const unit = isUnit(profile, entries);
   for (const e of entries) {
     if (e.platform !== profile.platform) continue;
     const id = e.entity_id;
     const k = e.translation_key;
-    // A device with a tracker is a client of the network, not one of its units.
-    if (id.startsWith("device_tracker.")) return null;
+    // A device with a tracker is a client of the network, not one of its units, unless its other entities tell it is one.
+    if (id.startsWith("device_tracker.")) {
+      if (unit) continue;
+      return null;
+    }
     if (excluded(profile, e)) continue;
     const s = hass.states[id];
     const w = words(e);
@@ -374,6 +382,8 @@ export const discover = (hass, deviceId, config) => {
   const single = first?.value === target;
   for (const e of idx.byPlatform.get(profile.platform) || []) {
     if (!e.entity_id.startsWith("device_tracker.") || e.device_id === target) continue;
+    // The tracker of an access point or a switch is not a client.
+    if (isUnit(profile, idx.byDevice.get(e.device_id))) continue;
     const d = e.device_id ? hass.devices?.[e.device_id] : null;
     if (d ? d.config_entries?.length && sharesEntry(d, dev) : single) box.trackers.push(e.entity_id);
   }

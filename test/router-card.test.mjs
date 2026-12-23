@@ -46,6 +46,41 @@ test("UniFi: the gateway first, its WAN port rates, system, update, and its acce
   assert.equal(onlineOf(hass.states[box.nodes[2].online]), false);
 });
 
+// "Track network devices" gives the gateway, the access points and the switch a tracker too (#44).
+const tracked = (hass, trackers, devices = {}) => {
+  const out = { ...hass, states: { ...hass.states }, entities: { ...hass.entities }, devices: { ...hass.devices, ...devices } };
+  for (const [id, device_id, state] of trackers) {
+    out.states[id] = { entity_id: id, state, attributes: { source_type: "router" } };
+    out.entities[id] = { entity_id: id, device_id, platform: "unifi" };
+  }
+  return out;
+};
+const UNITS = [
+  ["device_tracker.dream_machine_pro", "udm", "home"],
+  ["device_tracker.ap_living_room", "ap1", "home"],
+  ["device_tracker.ap_office", "ap2", "home"],
+  ["device_tracker.switch_garage", "sw1", "not_home"],
+];
+
+test("UniFi: tracked access points and switches stay network devices and are not counted as clients (#44)", () => {
+  const box = discover(tracked(integrations.unifi, UNITS), undefined, {});
+  assert.equal(box.id, "udm");
+  assert.deepEqual(plain(box.nodes.map((n) => n.name)), ["AP Living room", "AP Office", "Switch Garage"]);
+  assert.deepEqual(plain(box.trackers), []);
+});
+
+test("UniFi: the tracked clients are still counted, and none is taken for a network device (#44)", () => {
+  const entry = integrations.unifi.devices.udm.config_entries;
+  const phone = { id: "phone", name: "Phone", config_entries: entry };
+  const hass = tracked(integrations.unifi, [...UNITS, ["device_tracker.phone", "phone", "home"]], { phone });
+  // A client's own sensors do not make it a network device.
+  hass.states["sensor.phone_rx"] = { entity_id: "sensor.phone_rx", state: "1", attributes: { device_class: "data_rate", unit_of_measurement: "MB/s" } };
+  hass.entities["sensor.phone_rx"] = { entity_id: "sensor.phone_rx", device_id: "phone", platform: "unifi", translation_key: "client_bandwidth_rx" };
+  const box = discover(hass, undefined, {});
+  assert.deepEqual(plain(box.trackers), ["device_tracker.phone"]);
+  assert.equal(box.nodes.some((n) => n.id === "phone"), false);
+});
+
 test("UniFi: an access point picked as the device is drawn as an access point", () => {
   const hass = integrations.unifi;
   assert.equal(kindOf(profileOf("unifi"), hass.devices.ap1, {}), "ap");
