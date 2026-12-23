@@ -81,6 +81,38 @@ test("UniFi: the tracked clients are still counted, and none is taken for a netw
   assert.equal(box.nodes.some((n) => n.id === "phone"), false);
 });
 
+test("UniFi: no client tracked and no clients sensor on the gateway, the Wi-Fi networks' clients are added up (#44)", () => {
+  const { RouterCard } = load("router-card.js", ["RouterCard"]);
+  const entry = integrations.unifi.devices.udm.config_entries;
+  const wlan = (id) => ({ id, name: id, config_entries: entry, entry_type: "service" });
+  const hass = tracked(integrations.unifi, UNITS, { home: wlan("home"), guest: wlan("guest") });
+  delete hass.entities["sensor.dream_machine_pro_clients"];
+  for (const [id, n] of [["home", 21], ["guest", 3]]) {
+    hass.states[`sensor.${id}_clients`] = { entity_id: `sensor.${id}_clients`, state: String(n), attributes: {} };
+    hass.entities[`sensor.${id}_clients`] = { entity_id: `sensor.${id}_clients`, device_id: id, platform: "unifi", translation_key: "wlan_clients" };
+  }
+  const card = new RouterCard();
+  card._hass = hass;
+  card._config = {};
+  assert.equal(card._clients(discover(hass, undefined, {})).n, 24);
+});
+
+test("UniFi: the ports are child devices of the gateway (Home Assistant 2026.9), its WAN rates still found", () => {
+  const { udm } = integrations.unifi.devices;
+  const port = { id: "port9", name: "WAN", parent_device_id: "udm", via_device_id: null, config_entries: udm.config_entries };
+  const hass = tracked(integrations.unifi, [], { port9: port });
+  for (const way of ["rx", "tx"]) {
+    const id = `sensor.dream_machine_pro_port_9_wan_${way}`;
+    hass.entities[id] = { ...hass.entities[id], device_id: "port9" };
+  }
+  assert.ok(!listDevices(hass).some((d) => d.value === "port9"), "a port is not a router");
+  const box = discover(hass, undefined, {});
+  assert.equal(box.id, "udm");
+  assert.equal(box.scalars.rate_down, "sensor.dream_machine_pro_port_9_wan_rx");
+  assert.equal(box.scalars.rate_up, "sensor.dream_machine_pro_port_9_wan_tx");
+  assert.deepEqual(plain(box.nodes.map((n) => n.name)), ["AP Living room", "AP Office", "Switch Garage"]);
+});
+
 test("UniFi: an access point picked as the device is drawn as an access point", () => {
   const hass = integrations.unifi;
   assert.equal(kindOf(profileOf("unifi"), hass.devices.ap1, {}), "ap");

@@ -4,6 +4,8 @@
 
 ### Fixes
 - **UniFi**: with **Track network devices** on, the access points and switches are listed in the network devices again, and are no longer counted as clients (#44). Each has a tracker then, which made the card take it for a client.
+- **UniFi**: when no client is tracked and the *Clients* sensor of the gateway is off, the clients of the Wi-Fi networks are added up (#44).
+- **UniFi, Home Assistant 2026.9 and later**: the download and upload rates of the gateway's WAN port are found again. Ports are now devices of their own, inside the gateway.
 
 ## 1.5.6 - 2026-12-10
 

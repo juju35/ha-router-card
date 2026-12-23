@@ -541,7 +541,11 @@ export class RouterBase extends HTMLElement {
       const vals = parts.map(num).filter((v) => v !== null);
       return { n: vals.length ? vals.reduce((a, b) => a + b, 0) : null, total: null, entity: parts[0].entity_id };
     }
-    if (!box.trackers.length) return null;
+    if (!box.trackers.length) {
+      // No client tracked: those of the Wi-Fi networks (UniFi).
+      const vals = box.wlanClients.map((id) => num(this._s(id))).filter((v) => v !== null);
+      return vals.length ? { n: vals.reduce((a, b) => a + b, 0), total: null, entity: box.wlanClients[0] } : null;
+    }
     // Unavailable / unknown trackers are left out of the count.
     const known = box.trackers.filter((id) => !noValue(this._s(id)));
     return { n: known.length ? known.filter((id) => this._s(id).state === "home").length : null, total: known.length || null, entity: null };
@@ -582,6 +586,7 @@ export class RouterBase extends HTMLElement {
       ...box.wifi.map((x) => x.id),
       ...box.nodes.flatMap((n) => [n.online, n.clients]),
       ...box.trackers,
+      ...box.wlanClients,
     ];
     for (const ref of refs) if (ref) sig.push(h.states[refId(ref)]);
     for (const id of Object.values(speedtestOf(h, box, this._config) || {})) sig.push(h.states[id]);

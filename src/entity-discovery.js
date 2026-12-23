@@ -159,6 +159,8 @@ export const classify = (hass, profile, e, own) => {
 
 // Registry entries that have a state, by device and by integration. Cached on the identity of hass.entities (replaced
 // when the registry changes) and the number of states, not on hass.states, which is replaced on every state change.
+// A child device (`parent_device_id`, Home Assistant 2026.9: the ports of a UniFi gateway or switch) is a part of its
+// parent: its entities are the parent's, so that the gateway keeps the rates of its WAN port.
 // The states are counted once per hass.states object (shared by every card on the page), without building a key array.
 export let _index;
 export const countStates = (states) => {
@@ -168,9 +170,10 @@ export const countStates = (states) => {
 };
 export const index = (hass) => {
   const states = hass.states || {};
-  if (_index && _index.entities === hass.entities && _index.states === states) return _index;
+  const same = _index && _index.entities === hass.entities && _index.devices === hass.devices;
+  if (same && _index.states === states) return _index;
   const nStates = countStates(states);
-  if (_index && _index.entities === hass.entities && _index.nStates === nStates) {
+  if (same && _index.nStates === nStates) {
     _index.states = states;
     return _index;
   }
@@ -178,15 +181,16 @@ export const index = (hass) => {
   const byPlatform = new Map();
   for (const e of Object.values(hass.entities || {})) {
     if (e.hidden || !hass.states[e.entity_id]) continue;
-    if (e.device_id) {
-      if (!byDevice.has(e.device_id)) byDevice.set(e.device_id, []);
-      byDevice.get(e.device_id).push(e);
+    const device = hass.devices?.[e.device_id]?.parent_device_id || e.device_id;
+    if (device) {
+      if (!byDevice.has(device)) byDevice.set(device, []);
+      byDevice.get(device).push(e);
     }
     if (!byPlatform.has(e.platform)) byPlatform.set(e.platform, []);
     byPlatform.get(e.platform).push(e);
   }
   for (const list of [...byDevice.values(), ...byPlatform.values()]) list.sort((a, b) => a.entity_id.localeCompare(b.entity_id));
-  _index = { entities: hass.entities, states, nStates, byDevice, byPlatform };
+  _index = { entities: hass.entities, devices: hass.devices, states, nStates, byDevice, byPlatform };
   return _index;
 };
 
@@ -246,7 +250,7 @@ export const listDevices = (hass) => {
   return out;
 };
 
-export const emptyBox = () => ({ id: null, device: null, profile: null, kind: null, scalars: {}, temps: [], fans: [], wifi: [], nodes: [], trackers: [] });
+export const emptyBox = () => ({ id: null, device: null, profile: null, kind: null, scalars: {}, temps: [], fans: [], wifi: [], nodes: [], trackers: [], wlanClients: [] });
 
 /** Kind of the device (firewall, router, mesh, ap): the `kind` option, else from its model for an integration
  *  with several kinds of devices (UniFi, Omada), else the integration's. */
@@ -376,6 +380,10 @@ export const discover = (hass, deviceId, config) => {
       box.nodes = self ? [{ ...self, main: true }, ...nodes] : nodes;
     }
   }
+  // The clients of each Wi-Fi network (UniFi), devices of the same entry: their sum when nothing else counts the clients.
+  if (profile.wlanClients)
+    for (const e of idx.byPlatform.get(profile.platform) || [])
+      if (e.translation_key === profile.wlanClients && sharesEntry(hass.devices?.[e.device_id], dev)) box.wlanClients.push(e.entity_id);
   // Clients: the integration's trackers on this router's entry; a tracker without device belongs to the integration's
   // main router (the first one listed).
   const first = listed.find((l) => !l.value.startsWith("platform:") && idx.byDevice.get(l.value)?.some((e) => e.platform === profile.platform));

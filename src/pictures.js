@@ -247,7 +247,7 @@ export const RATE_UNITS = Object.fromEntries(
 // guess: `keys` maps a card slot to the integration's own translation key(s), `attrs` reads slots from attributes of
 // one of its entities (Firewalla's system status), `nodes: false` keeps its child devices out of the network devices
 // list (MikroTik interfaces), `kinds` tells the kind of a device from its model (UniFi gateway or access point),
-// `unitKeys` are translation keys only its network devices have, never a client (UniFi gives both a tracker).
+// `wlanClients` is the clients sensor of each Wi-Fi network, `unitKeys` are translation keys only its network devices have, never a client (UniFi gives both a tracker).
 // Everything else is found by kind of entity (device class, unit) and the words of the translation key and entity id.
 export const UNIFI_KINDS = [
   { kind: "router", re: /\b(udm|udr|uxg|usg|ucg|udw|ux\b|ugw|efg|dream|gateway|cloud gateway|express)/i },
@@ -285,6 +285,7 @@ export const PROFILES = {
     name: "UniFi", kind: "router", color: "#0559c9", logo: "__IMG_FILE:ubiquiti.svg__",
     website: "https://ui.com", admin: "https://unifi.ui.com", kinds: UNIFI_KINDS,
     keys: { cpu: "device_cpu_utilization", ram: "device_memory_utilization", clients: "device_clients", latency: "wan_latency", node_state: "device_state" },
+    wlanClients: "wlan_clients",
     unitKeys: ["device_state", "device_clients", "device_uplink_mac", "device_cpu_utilization", "device_memory_utilization"],
   },
   tplink_omada: {
