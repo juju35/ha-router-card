@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5.7 - 2026-12-24
 
 ### Fixes
 - **UniFi**: with **Track network devices** on, the access points and switches are listed in the network devices again, and are no longer counted as clients (#44). Each has a tracker then, which made the card take it for a client.
