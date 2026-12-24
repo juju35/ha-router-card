@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.6.1 - 2026-12-25
 
 ### Fixes
 - **Buffalo AirStation**: the brand logo replaces the drawn router icon.
