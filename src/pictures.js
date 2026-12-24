@@ -361,6 +361,12 @@ export const PROFILES = {
     name: "Cudy", kind: "router", color: "#0097d6", logo: "__IMG_FILE:cudy.png__",
     website: "https://www.cudy.com", admin: "http://192.168.10.1",
   },
+  // Buffalo AirStation (ha-buffalo-airstation, custom): no throughput, CPU nor memory, the router does not give them.
+  buffalo_airstation: {
+    name: "Buffalo", kind: "router", color: "#c8102e", logo: "__IMG_FILE:buffalo.svg__",
+    website: "https://www.buffalo.jp", admin: "http://192.168.11.1",
+    keys: { wan: "internet", ip: "ipv4_address", ip6: "ipv6_address", clients: "connected_devices", wireless: "wifi_devices", wired: "wired_devices" },
+  },
   eero: {
     name: "eero", kind: "mesh", color: "#0072ff", logo: "__IMG_FILE:eero.svg__",
     website: "https://eero.com", admin: null,

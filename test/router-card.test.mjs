@@ -440,6 +440,39 @@ test("Cudy (ha-cudy-router): English names without translation keys; total rates
   assert.deepEqual(plain(box.nodes.map((n) => n.name)), ["Mesh Bedroom"]);
 });
 
+test("Buffalo AirStation: internet state, addresses and clients by the integration's keys; packet counters are not traffic", () => {
+  const packets = { unit_of_measurement: "packets", state_class: "total_increasing" };
+  const hass = mock(
+    "buffalo_airstation",
+    { ap: { name: "Buffalo AirStation", model: "WSR-1166DHPL2", sw_version: "2.07", url: "http://192.168.11.1/" } },
+    [
+      ["binary_sensor.buffalo_airstation_internet", "ap", "internet", "on", { device_class: "connectivity" }],
+      ["binary_sensor.buffalo_airstation_wi_fi_5_ghz", "ap", "wifi_5g", "on", {}],
+      ["sensor.buffalo_airstation_etat_d_internet", "ap", "internet_status", "connected", { device_class: "enum" }],
+      ["sensor.buffalo_airstation_lien_wan", "ap", "wan_link", "1000Base-T", {}],
+      ["sensor.buffalo_airstation_adresse_ipv4", "ap", "ipv4_address", "203.0.113.7", {}],
+      ["sensor.buffalo_airstation_adresse_ipv6", "ap", "ipv6_address", "2001:db8::7", {}],
+      ["sensor.buffalo_airstation_baux_dhcp", "ap", "dhcp_leases", "37", {}],
+      ["sensor.buffalo_airstation_appareils_connectes", "ap", "connected_devices", "26", {}],
+      ["sensor.buffalo_airstation_appareils_en_wi_fi", "ap", "wifi_devices", "11", {}],
+      ["sensor.buffalo_airstation_appareils_filaires", "ap", "wired_devices", "15", {}],
+      ["sensor.buffalo_airstation_paquets_recus_internet", "ap", "wan_packets_received", "27405757", packets],
+      ["sensor.buffalo_airstation_paquets_envoyes_internet", "ap", "wan_packets_sent", "59629567", packets],
+    ]
+  );
+  assert.equal(listDevices(hass)[0].value, "ap");
+  const box = discover(hass, undefined, {});
+  assert.equal(box.profile.name, "Buffalo");
+  assert.deepEqual(plain(box.scalars), {
+    wan: "binary_sensor.buffalo_airstation_internet",
+    ip: "sensor.buffalo_airstation_adresse_ipv4",
+    ip6: "sensor.buffalo_airstation_adresse_ipv6",
+    clients: "sensor.buffalo_airstation_appareils_connectes",
+    wireless: "sensor.buffalo_airstation_appareils_en_wi_fi",
+    wired: "sensor.buffalo_airstation_appareils_filaires",
+  });
+});
+
 test("night picture: the dark theme alone; illustration_theme wins", () => {
   const h = (state, darkMode = false) => ({ states: state ? { "sun.sun": { state } } : {}, themes: { darkMode } });
   assert.equal(rcIsNight(h("above_horizon", true), {}), true);
