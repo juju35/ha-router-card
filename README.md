@@ -54,6 +54,7 @@ Entities are **discovered automatically**, you don't have to pick them one by on
 - WAN IP address, uptime, latency and packet loss, and the last speed test: the router's own (Firewalla, NETGEAR, Linksys Velop), else the [Speedtest.net](https://www.home-assistant.io/integrations/speedtestdotnet/) or [Fast.com](https://www.home-assistant.io/integrations/fastdotcom/) integration's, or another one set in `entities`
 - System: CPU, RAM, disk and temperature gauges as neutral tiles of one height, the last 24 hours of CPU, RAM and disk at the foot of their tile (0-100 % scale), fans, load average
 - Mesh and network devices: every mesh unit, access point or switch of the router's integration, with its state and its clients (the main unit first on a mesh system)
+- Mesh topology (AsusRouter, or described in YAML): the units as a tree under the router, with the link of each to its parent (Ethernet, Wi-Fi and its band), its signal, and the clients known to be on it ([details](#mesh-topology))
 - Local network: connected clients (with the wired / Wi-Fi / guest split when the integration gives it), and a tile per Wi-Fi network with a switch that turns it on, or off after a confirmation popup
 - A restart button at the top right of the full card reboots the device, after a confirmation popup; shown only when the integration exposes it
 - Colours turn orange / red when a threshold is crossed (CPU, RAM, disk, temperatures); every threshold can be set
@@ -85,7 +86,7 @@ Each section shows only what the integration exposes. Built-in integrations ship
 | <img src="https://raw.githubusercontent.com/juju35/ha-router-card/main/images/tp-link.svg" alt="" width="16"> [TP-Link Omada](https://www.home-assistant.io/integrations/tplink_omada/) (`tplink_omada`, built in) | Gateway WAN link, CPU, memory, access points and switches with their state |
 | <img src="https://raw.githubusercontent.com/juju35/ha-router-card/main/images/tp-link.svg" alt="" width="16"> [TP-Link router](https://github.com/AlexandrErohin/home-assistant-tplink-router) (`tplink_router`, custom) | CPU, memory, WAN IP and uptime, clients (wired, Wi-Fi, guest), Wi-Fi switches, restart, LTE rates |
 | <img src="https://raw.githubusercontent.com/juju35/ha-router-card/main/images/mikrotik.svg" alt="" width="16"> [MikroTik Router](https://github.com/tomaae/homeassistant-mikrotik_router) (`mikrotik_router`, custom), <img src="https://raw.githubusercontent.com/juju35/ha-router-card/main/images/mikrotik.svg" alt="" width="16"> [MikroTik Extended](https://github.com/Csontikka/ha-mikrotik-extended) (`mikrotik_extended`, custom) and <img src="https://raw.githubusercontent.com/juju35/ha-router-card/main/images/mikrotik.svg" alt="" width="16"> [MikroTik](https://www.home-assistant.io/integrations/mikrotik/) (`mikrotik`, built in) | Rates and connection of the WAN interface (an interface named WAN, else set it in `entities`), CPU, memory, disk, temperatures, fans, uptime, wired / wireless clients, firmware update |
-| <img src="https://raw.githubusercontent.com/juju35/ha-router-card/main/images/asuswrt.png" alt="" width="16"> [ASUSWRT](https://www.home-assistant.io/integrations/asuswrt/) (`asuswrt`, built in) and <img src="https://raw.githubusercontent.com/juju35/ha-router-card/main/images/asusrouter.png" alt="" width="16"> [AsusRouter](https://github.com/Vaskivskyi/ha-asusrouter) (`asusrouter`, custom) | Download / upload speed, CPU, memory, CPU and radio temperatures, boot time, load average, connected devices, WAN state and IP, Wi-Fi switches, restart |
+| <img src="https://raw.githubusercontent.com/juju35/ha-router-card/main/images/asuswrt.png" alt="" width="16"> [ASUSWRT](https://www.home-assistant.io/integrations/asuswrt/) (`asuswrt`, built in) and <img src="https://raw.githubusercontent.com/juju35/ha-router-card/main/images/asusrouter.png" alt="" width="16"> [AsusRouter](https://github.com/Vaskivskyi/ha-asusrouter) (`asusrouter`, custom) | Download / upload speed, CPU, memory, CPU and radio temperatures, boot time, load average, connected devices, WAN state and IP, Wi-Fi switches, restart. AsusRouter: AiMesh nodes with their state and clients, and the [mesh topology](#mesh-topology) |
 | <img src="https://raw.githubusercontent.com/juju35/ha-router-card/main/images/netgear.svg" alt="" width="16"> [NETGEAR](https://www.home-assistant.io/integrations/netgear/) (`netgear`, built in, Orbi included) | CPU, memory, speed test (downlink / uplink bandwidth, average ping), guest Wi-Fi switches, firmware update, restart |
 | <img src="https://raw.githubusercontent.com/juju35/ha-router-card/main/images/keenetic.svg" alt="" width="16"> [Keenetic NDMS2](https://www.home-assistant.io/integrations/keenetic_ndms2/) (`keenetic_ndms2`, built in) | Connection state, trackers |
 | <img src="https://raw.githubusercontent.com/juju35/ha-router-card/main/images/openwrt.svg" alt="" width="16"> [OpenWrt](https://github.com/kvj/hass_openwrt) (`openwrt`, custom), <img src="https://raw.githubusercontent.com/juju35/ha-router-card/main/images/openwrt.svg" alt="" width="16"> [OpenWrt (FaserF)](https://github.com/FaserF/ha-openwrt) (`openwrt`, custom), <img src="https://raw.githubusercontent.com/juju35/ha-router-card/main/images/openwrt.svg" alt="" width="16"> [OpenWrt ubus](https://github.com/FUjr/homeassistant-openwrt-ubus) (`openwrt_ubus`, custom) and [LuCI](https://www.home-assistant.io/integrations/luci/) (`luci`, built in, trackers only) | WAN rates, CPU, memory, load, uptime, wireless clients, mesh peers, Wi-Fi switches, as each integration exposes them |
@@ -170,6 +171,7 @@ show_history: true
 show_speedtest: true
 show_system: true
 show_nodes: true
+show_topology: true
 show_lan: true
 cpu_warning: 80
 cpu_critical: 95
@@ -220,6 +222,8 @@ rate_unit: bits
 | `show_speedtest` | both | `true` | The last speed test in the network section (download, upload and ping; its time on hover) |
 | `show_system` | both | `true` | CPU, RAM, disk and temperature gauges, fans and load average (CPU and hottest temperature on the mini card) |
 | `show_nodes` | both | `true` | Mesh units, access points and switches of the router's integration |
+| `show_topology` | both | `true` | Draw the mesh units as a tree when the links between them are known ([Mesh topology](#mesh-topology)); `false` keeps the list. Part of `show_nodes`: hidden with it |
+| `topology` | both | — | Units of the mesh to complete, correct or add (YAML only, [see below](#describing-the-mesh-in-yaml)) |
 | `show_lan` | both | `true` | Connected clients and Wi-Fi networks |
 | `entities` | both | — | Sensors of your choice (see below) |
 | `cpu_warning`, `cpu_critical` | both | `80`, `95` | CPU usage (%) from which the gauge turns orange, red |
@@ -243,6 +247,56 @@ The cards find the router's sensors and the speed test by themselves. `entities`
 | `clients` | Number of connected clients |
 | `speedtest` | `download`, `upload` and `ping` sensors of a speed test; set, they replace the one found |
 
+### Mesh topology
+
+With [AsusRouter](https://github.com/Vaskivskyi/ha-asusrouter), the AiMesh nodes are drawn as a tree under the router, on the full card and the detail view of the mini card. Nothing to set: the card shows what the integration exposes, and no more.
+
+| Shown | AsusRouter 1.0 and later | AsusRouter 0.x |
+|---|---|---|
+| Node online / offline | *Connected* binary sensor | *AiMesh …* binary sensor |
+| Link: Ethernet, Wi-Fi 2.4 / 5 / 6 GHz, MLO, MoCA, powerline | State of the *Backhaul* sensor | `parent.connection` attribute (Ethernet or Wi-Fi) |
+| Parent | `parent` attribute of the *Backhaul* sensor | `parent.mac` attribute, the address of the parent's radio: matched only when it is also the address of a node. None on Ethernet |
+| Signal | *Backhaul RSSI* sensor, **disabled by default**: enable it on the node's device page | `parent.rssi` attribute |
+| Clients of a node | *Node* and *Connection* sensors of the clients you monitor (**Monitored client** in the integration) | `node` and `connection_type` attributes of the trackers |
+
+- **Partial**: a node whose parent is not known (not reported, not a known node, or going round in circles) is listed apart under *Parent unknown*, with what hangs from it, and the topology is marked *Partial*. This is the normal state of a node that is offline with AsusRouter 1.x, and of the Ethernet nodes with 0.x.
+- **Unavailable, unknown, last known**: *Unavailable* is an entity Home Assistant has no value for, *Unknown* a value the integration does not tell. *Last known value* is shown only when the integration keeps one: the link of an offline node (0.x), and the node of a client that has left (integration versions after 1.0, which keep the client's device linked to it).
+- Two nodes of the same name cannot be told apart by the *Node* sensor of a client: give each its own name in the ASUS app. The client is listed under *Clients on an unknown unit* meanwhile.
+- Up to 12 clients are named per node, the others counted.
+
+The card runs in the browser and only reads states: it creates no entity and **writes nothing to the Recorder**. The integration's own sensors are recorded by Home Assistant as usual; a signal changes often, so once enabled you may leave it out of the database (check the entity ids, they follow the language of Home Assistant):
+
+```yaml
+recorder:
+  exclude:
+    entity_globs:
+      - sensor.*_backhaul_rssi
+```
+
+#### Describing the mesh in YAML
+
+`topology` completes or corrects the units found, or describes the mesh of another integration, whose units are then those of the list:
+
+```yaml
+type: custom:router-card
+topology:
+  - node: ZenWiFi XT9 (Office)
+    parent: router
+  - name: Garage
+    parent: ZenWiFi XT9 (Office)
+    online: binary_sensor.garage_node
+    backhaul: sensor.garage_backhaul
+    rssi: sensor.garage_backhaul_rssi
+    clients: sensor.garage_clients
+```
+
+| Key | Value |
+|---|---|
+| `node` | Unit found by the card: its device id, MAC address or name |
+| `name` | Name shown; without `node`, the name of the unit to add |
+| `parent` | `router`, or the device id, MAC address or name of another unit of the tree |
+| `online`, `backhaul`, `rssi`, `clients` | Entities of the unit, replacing those found: its state, its link (`wired`, `wireless_5g1`, `5ghz`…, with the parent's MAC address in a `parent` attribute if there is one), its signal and its number of clients |
+
 ## Screenshots
 
 ### Integrations
@@ -254,6 +308,10 @@ The cards find the router's sensors and the speed test by themselves. `entities`
 | OPNsense | ASUSWRT |
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-router-card/main/screenshots/card-opnsense.png" alt="OPNsense" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-router-card/main/screenshots/card-asuswrt.png" alt="ASUSWRT" width="400"> |
+
+| AsusRouter (AiMesh topology) |
+|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-router-card/main/screenshots/card-asusrouter.png" alt="AsusRouter AiMesh topology" width="400"> |
 
 ### Dark mode
 
@@ -268,6 +326,10 @@ The cards find the router's sensors and the speed test by themselves. `entities`
 | OPNsense | ASUSWRT |
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-router-card/main/screenshots/card-opnsense-dark.png" alt="OPNsense dark" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-router-card/main/screenshots/card-asuswrt-dark.png" alt="ASUSWRT dark" width="400"> |
+
+| AsusRouter (AiMesh topology) |
+|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-router-card/main/screenshots/card-asusrouter-dark.png" alt="AsusRouter AiMesh topology dark" width="400"> |
 
 ### Mini card
 

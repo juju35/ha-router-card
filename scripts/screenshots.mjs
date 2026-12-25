@@ -65,7 +65,7 @@ for (const theme of ["light", "dark"]) {
     // The mini card after a click on its detail button: the full card in its place.
     { file: `mini-card-zoom${dark}`, type: "router-mini-card", theme, width: 460, config: {}, zoom: true },
   );
-  // The full card of each other integration, with the entities it exposes.
+  // The full card of each other integration, with the entities it exposes (card-asusrouter: the mesh topology).
   for (const [name, mock] of Object.entries(integrations)) {
     if (name === "unifi") continue;
     shots.push({ file: `card-${name}${dark}`, type: "router-card", theme, width: 460, config: {}, mock });

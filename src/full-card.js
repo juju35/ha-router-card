@@ -4,7 +4,11 @@
 import { ICONS, svgIcon } from "./pictures.js";
 import { esc, fmtNum, fmtRate, fmtUptime, noValue, num, numLang, onlineOf, temperature, toBps } from "./helpers.js";
 import { boxFor, listDevices, refId, speedtestOf } from "./entity-discovery.js";
+import { meshRefs, meshTopology } from "./mesh-topology.js";
 import { BANNER_STYLE, BASE_STYLE, RouterBase, spark } from "./shared-styles.js";
+
+// Clients named under a unit of the topology, the others counted ("+12").
+export const MESH_CLIENTS_MAX = 12;
 
 export const ring = (pct) => {
   const r = 26;
@@ -52,6 +56,19 @@ export const FULL_STYLE = `
   .node .n { flex: none; font-size: 12px; display: inline-flex; align-items: center; gap: 3px; color: var(--secondary-text-color); }
   .node .n .icon { width: 14px; height: 14px; }
   .node .chip { flex: none; }
+  /* Topology: a unit is a tile with its link and clients under its name; its children are set in behind a line. */
+  .topology .partial { text-transform: none; letter-spacing: normal; margin-left: auto; }
+  .topology .sub-title { font-size: 12px; color: var(--secondary-text-color); margin-top: 4px; }
+  .branch, .kids { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .kids { margin-left: 12px; padding-left: 10px; border-left: 2px solid var(--divider-color, rgba(127,127,127,.25)); }
+  .node.unit { flex-direction: column; align-items: stretch; gap: 3px; }
+  .node .row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .uplink, .cls { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 12px; min-width: 0; }
+  .node.unit > .uplink, .node.unit > .cls { padding-left: 14px; }
+  .uplink > span { display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
+  .uplink .icon { width: 14px; height: 14px; color: var(--secondary-text-color); }
+  .cls > .cl { min-width: 0; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  @container (max-width: 300px) { .kids { margin-left: 4px; padding-left: 5px; } .node.unit .row > .muted { display: none; } }
   .tile.svc { --c: var(--secondary-text-color); }
   .tile.svc.ok { --c: var(--rc-ok); } .tile.svc.warn { --c: var(--rc-warn); }
   .tiles.svc-row { display: flex; flex-wrap: wrap; }
@@ -222,24 +239,84 @@ export class RouterCard extends RouterBase {
     </div>`;
   }
 
-  // Mesh units, access points and switches of the router, with their state and clients.
-  _nodes(box) {
-    if (!box.nodes.length) return "";
-    const rows = box.nodes.map((n) => {
-      const s = this._s(n.online);
-      const on = onlineOf(s);
-      const cls = !n.online ? "" : on === true ? "ok" : on === false ? "crit" : "off";
-      const clients = num(this._s(n.clients));
-      const state = n.online ? `<span class="chip ${cls}">${esc(this._t(on === true ? "online" : on === false ? "offline" : noValue(s) ? "unavailable" : "unknown"))}</span>` : "";
-      return `<div class="node clickable" role="button" tabindex="0" data-key="${esc(n.id)}" data-entity="${esc(refId(n.entity))}">
-        <span class="dot ${cls || "blank"}"></span><span class="grow">${esc(n.name || n.model)}${n.main ? ` <span class="muted">· ${esc(this._t("main"))}</span>` : ""}</span>
+  // The state dot, name, model, clients and state of a network device, shared by the list and the topology.
+  _nodeCells(n) {
+    const s = this._s(n.online);
+    const on = onlineOf(s);
+    const cls = !n.online ? "" : on === true ? "ok" : on === false ? "crit" : "off";
+    const clients = num(this._s(n.clients));
+    const state = n.online ? `<span class="chip ${cls}">${esc(this._t(on === true ? "online" : on === false ? "offline" : noValue(s) ? "unavailable" : "unknown"))}</span>` : "";
+    return `<span class="dot ${cls || "blank"}"></span><span class="grow">${esc(n.name || n.model)}${n.main ? ` <span class="muted">· ${esc(this._t("main"))}</span>` : ""}</span>
         ${n.model && n.model !== n.name ? `<span class="muted">${esc(n.model)}</span>` : ""}
         ${clients !== null ? `<span class="n" title="${esc(`${clients} ${this._tn("clients_n", clients)}`)}">${svgIcon(ICONS.devices)}${clients}</span>` : ""}
-        ${state}
-      </div>`;
-    });
+        ${state}`;
+  }
+
+  // Mesh units, access points and switches of the router, with their state and clients: as a tree when the links
+  // between them are known (`show_topology: false` keeps the list), the others listed under it.
+  _nodes(box) {
+    const refs = this._config.show_topology === false ? null : meshRefs(this._hass, box, this._config);
+    const topo = meshTopology(this._hass, refs);
+    const drawn = new Set(topo ? [refs.root.id, ...refs.nodes.map((n) => n.id)] : []);
+    const rows = box.nodes
+      .filter((n) => !drawn.has(n.id))
+      .map(
+        (n) => `<div class="node clickable" role="button" tabindex="0" data-key="${esc(n.id)}" data-entity="${esc(refId(n.entity))}">
+        ${this._nodeCells(n)}
+      </div>`
+      );
     const title = this._t(box.kind === "mesh" ? "mesh" : "network_devices");
-    return `<div><div class="section-title">${svgIcon(ICONS.mesh)}${title}</div><div class="nodes">${rows.join("")}</div></div>`;
+    const list = rows.length ? `<div><div class="section-title">${svgIcon(ICONS.mesh)}${title}</div><div class="nodes">${rows.join("")}</div></div>` : "";
+    return `${topo ? this._topology(topo) : ""}${list}`;
+  }
+
+  // The mesh as a tree from the router; then, apart, the units whose parent is unknown and the clients on an unknown unit.
+  _topology(topo) {
+    const partial = topo.partial ? `<span class="chip warn partial" title="${esc(this._t("topology_partial_hint"))}">${esc(this._t("topology_partial"))}</span>` : "";
+    const orphans = topo.orphans.length ? `<div class="sub-title">${esc(this._t("parent_unknown"))}</div>${topo.orphans.map((n) => this._meshNode(n)).join("")}` : "";
+    const lost = topo.clients.length ? `<div class="sub-title">${esc(this._t("node_unknown"))}</div>${this._meshClients(topo.clients)}` : "";
+    return `<div class="topology"><div class="section-title">${svgIcon(ICONS.mesh)}${esc(this._t("topology"))}${partial}</div>
+      <div class="nodes">${this._meshNode(topo.root)}${orphans}${lost}</div></div>`;
+  }
+
+  _meshNode(n) {
+    const open = n.entity ? ` clickable" role="button" tabindex="0" data-entity="${esc(refId(n.entity))}"` : `"`;
+    const kids = n.kids.length ? `<div class="kids">${n.kids.map((k) => this._meshNode(k)).join("")}</div>` : "";
+    return `<div class="branch" data-key="${esc(n.id)}"><div class="node unit"><div class="row${open}>${this._nodeCells(n)}</div>${n.up ? this._meshUplink(n) : ""}${this._meshClients(n.clients)}</div>${kids}</div>`;
+  }
+
+  // "Wi-Fi 5 GHz", "Ethernet"… The second radio of a band is numbered as in the integration ("5 GHz-2").
+  _linkText(link) {
+    if (link.kind !== "wireless") return { wired: "Ethernet", moca: "MoCA", mlo: "MLO" }[link.kind] || this._t("powerline");
+    return `${this._t("wireless")} ${fmtNum(link.band, this._hass, this._config, 1)} GHz${link.radio > 1 ? `-${link.radio}` : ""}`;
+  }
+
+  // The link of a unit to its parent and its signal. Unavailable, unknown and a last known value each say so.
+  _meshUplink(n) {
+    const { link, status, last } = n.up;
+    const item = (cls, entity, html) => `<span class="${cls}${entity ? ` clickable" role="button" tabindex="0" data-entity="${esc(entity)}"` : `"`}>${html}</span>`;
+    const missing = (s) => esc(this._t(s?.state === "unavailable" ? "unavailable" : "unknown"));
+    const text = link ? this._linkText(link) : `${this._t("link")} · ${this._t(status)}`;
+    const parts = [item(`up${link && !last ? "" : " muted"}`, n.backhaul, `${link ? svgIcon(link.kind === "wireless" || link.kind === "mlo" ? ICONS.wifi : ICONS.network) : ""}${esc(text)}`)];
+    // Only a wireless link has a signal: the sensor (off by default) is unavailable on a cable.
+    const s = this._s(n.rssi);
+    const v = s ? num(s) : n.up.rssi;
+    if (link?.kind === "wireless" && (s || v !== null)) parts.push(item(last ? "muted" : "", s && n.rssi, `RSSI ${v === null ? `· ${missing(s)}` : `${fmtNum(v, this._hass, this._config)} dBm`}`));
+    if (last) parts.push(`<span class="muted last">${esc(this._t("last_known"))}</span>`);
+    return `<div class="uplink">${parts.join("")}</div>`;
+  }
+
+  _meshClients(clients) {
+    if (!clients.length) return "";
+    const items = clients.slice(0, MESH_CLIENTS_MAX).map((c) => {
+      const note = c.last ? this._t("last_known") : c.status === "unavailable" ? this._t("unavailable") : c.link ? this._linkText(c.link) : c.node ? "" : c.said || "";
+      return `<span class="cl clickable${c.last || c.status !== "ok" ? " muted" : ""}" role="button" tabindex="0" data-key="${esc(c.id)}" data-entity="${esc(c.entity)}" title="${esc(
+        [c.name, note].filter(Boolean).join(" · ")
+      )}">${esc(c.name)}${note ? ` <span class="muted">· ${esc(note)}</span>` : ""}</span>`;
+    });
+    const more = clients.length - items.length;
+    if (more > 0) items.push(`<span class="muted">+${more}</span>`);
+    return `<div class="cls">${items.join("")}</div>`;
   }
 
   // The local network: clients connected (wired / wireless / guest), and a tile per Wi-Fi network with its switch.

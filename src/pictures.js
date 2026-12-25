@@ -247,7 +247,8 @@ export const RATE_UNITS = Object.fromEntries(
 // guess: `keys` maps a card slot to the integration's own translation key(s), `attrs` reads slots from attributes of
 // one of its entities (Firewalla's system status), `nodes: false` keeps its child devices out of the network devices
 // list (MikroTik interfaces), `kinds` tells the kind of a device from its model (UniFi gateway or access point),
-// `wlanClients` is the clients sensor of each Wi-Fi network, `unitKeys` are translation keys only its network devices have, never a client (UniFi gives both a tracker).
+// `wlanClients` is the clients sensor of each Wi-Fi network, `unitKeys` are translation keys only its network devices have, never a client (UniFi gives both a tracker),
+// `mesh` the translation keys the mesh topology is read from.
 // Everything else is found by kind of entity (device class, unit) and the words of the translation key and entity id.
 export const UNIFI_KINDS = [
   { kind: "router", re: /\b(udm|udr|uxg|usg|ucg|udw|ux\b|ugw|efg|dream|gateway|cloud gateway|express)/i },
@@ -320,7 +321,8 @@ export const PROFILES = {
   asusrouter: {
     name: "ASUS", kind: "router", color: "#00539b", logo: "__IMG_FILE:asus.svg__",
     website: "https://www.asus.com", admin: "http://www.asusrouter.com",
-    keys: { wan: ["wan", "internet"], cpu: "cpu", ram: "ram", ip: "wan_ip", boot: ["boot_time", "uptime"] },
+    keys: { wan: ["wan", "internet"], cpu: "cpu", ram: "ram", ip: "wan_ip", boot: ["boot_time", "uptime"], clients: ["total_connected_devices"] },
+    mesh: { online: "connected", backhaul: "backhaul", rssi: "backhaul_rssi", clients: "connected_devices", clientNode: "monitored_node", clientLink: "monitored_connection" },
   },
   netgear: {
     name: "NETGEAR", kind: "router", color: "#5d3d8f", logo: "__IMG_FILE:netgear.svg__",

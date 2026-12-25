@@ -156,13 +156,13 @@ export class RouterEditorBase extends HTMLElement {
 
 export class RouterCardEditor extends RouterEditorBase {
   static get toggles() {
-    return ["show_network", "show_history", "show_speedtest", "show_system", "show_nodes", "show_lan"];
+    return ["show_network", "show_history", "show_speedtest", "show_system", "show_nodes", "show_topology", "show_lan"];
   }
 }
 
 export class RouterMiniCardEditor extends RouterEditorBase {
   static get toggles() {
     // The mini card's detail view is the full card: its options too, as on the other cards.
-    return ["show_network", "show_history", "show_speedtest", "show_system", "show_nodes", "show_lan", "zoom"];
+    return ["show_network", "show_history", "show_speedtest", "show_system", "show_nodes", "show_topology", "show_lan", "zoom"];
   }
 }

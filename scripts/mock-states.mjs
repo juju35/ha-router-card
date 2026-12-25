@@ -6,7 +6,7 @@ export const NOW = "2026-11-12T12:00:00Z";
 const ago = (sec) => new Date(Date.parse(NOW) - sec * 1000).toISOString();
 
 /**
- * One integration: `devices` { id: { name, model, sw_version, via } }, `rows` [entity id, device id, translation key
+ * One integration: `devices` { id: { name, model, sw_version, via, mac } }, `rows` [entity id, device id, translation key
  * or null, state, attributes], `trackers` [[entity id, state]] (no device). All devices share one config entry.
  */
 export const mock = (platform, devices, rows, trackers = []) => {
@@ -14,6 +14,7 @@ export const mock = (platform, devices, rows, trackers = []) => {
   const out = { states: {}, entities: {}, devices: {} };
   for (const [id, d] of Object.entries(devices)) {
     out.devices[id] = { id, name: d.name, model: d.model, sw_version: d.sw_version, via_device_id: d.via || null, config_entries: [entry], configuration_url: d.url };
+    if (d.mac) out.devices[id].identifiers = [[platform, d.mac]];
   }
   for (const [entity_id, device_id, translation_key, state, attrs = {}] of rows) {
     // Friendly name: the device name and the entity's own name, as Home Assistant builds it.
@@ -177,6 +178,52 @@ const asuswrt = mock(
   clients(29)
 );
 
-export const integrations = { unifi, firewalla, deco, opnsense, asuswrt };
+// AsusRouter 1.x (asusrouter, custom): the router and its AiMesh nodes, each with its backhaul (state: the link, `parent`
+// attribute: the MAC of the unit above), a cable, a Wi-Fi link behind another node with its RSSI sensor turned on, and an
+// offline node, whose backhaul is unavailable; monitored clients, each a device with its node and connection.
+const asusrouter = mock(
+  "asusrouter",
+  {
+    router: { name: "ZenWiFi XT9 (Living room)", model: "ZenWiFi XT9", sw_version: "3.0.0.6.102_33921", mac: "02:00:00:00:00:10", url: "https://192.168.50.1" },
+    office: { name: "ZenWiFi XT9 (Office)", model: "ZenWiFi XT9", mac: "02:00:00:00:00:20", via: "router" },
+    bedroom: { name: "ZenWiFi XT9 (Bedroom)", model: "ZenWiFi XT9", mac: "02:00:00:00:00:30", via: "router" },
+    garage: { name: "RP-AX58 (Garage)", model: "RP-AX58", mac: "02:00:00:00:00:40", via: "router" },
+    laptop: { name: "Laptop", via: "router" },
+    tablet: { name: "Tablet", via: "router" },
+    tv: { name: "TV", via: "router" },
+  },
+  [
+    ["sensor.zenwifi_xt9_living_room_wan_download_speed", "router", "traffic_download_speed", "184.2", rate("Mbit/s")],
+    ["sensor.zenwifi_xt9_living_room_wan_upload_speed", "router", "traffic_upload_speed", "22.6", rate("Mbit/s")],
+    ["binary_sensor.zenwifi_xt9_living_room_wan", "router", "wan", "on", conn],
+    ["sensor.zenwifi_xt9_living_room_wan_ip", "router", "wan_ip", "203.0.113.40", {}],
+    ["sensor.zenwifi_xt9_living_room_cpu", "router", "cpu", "14", pct],
+    ["sensor.zenwifi_xt9_living_room_ram", "router", "ram", "57", pct],
+    ["sensor.zenwifi_xt9_living_room_aimesh", "router", "aimesh", "3", { total: 4 }],
+    ["sensor.zenwifi_xt9_living_room_connected_devices", "router", "connected_devices", "9", {}],
+    ["sensor.zenwifi_xt9_living_room_total_connected_devices", "router", "total_connected_devices", "21", {}],
+    ["binary_sensor.zenwifi_xt9_office_connected", "office", "connected", "on", conn],
+    ["sensor.zenwifi_xt9_office_backhaul", "office", "backhaul", "wired", { device_class: "enum", parent: "02:00:00:00:00:10" }],
+    ["sensor.zenwifi_xt9_office_connected_devices", "office", "connected_devices", "8", {}],
+    ["binary_sensor.zenwifi_xt9_bedroom_connected", "bedroom", "connected", "on", conn],
+    ["sensor.zenwifi_xt9_bedroom_backhaul", "bedroom", "backhaul", "wireless_5g2", { device_class: "enum", parent: "02:00:00:00:00:20" }],
+    ["sensor.zenwifi_xt9_bedroom_backhaul_rssi", "bedroom", "backhaul_rssi", "-58", { device_class: "signal_strength", unit_of_measurement: "dBm" }],
+    ["sensor.zenwifi_xt9_bedroom_connected_devices", "bedroom", "connected_devices", "4", {}],
+    ["binary_sensor.rp_ax58_garage_connected", "garage", "connected", "off", conn],
+    ["sensor.rp_ax58_garage_backhaul", "garage", "backhaul", "unavailable", { device_class: "enum" }],
+    ["sensor.rp_ax58_garage_connected_devices", "garage", "connected_devices", "0", {}],
+    ...[
+      ["laptop", "ZenWiFi XT9 (Office)", "wired"],
+      ["tablet", "ZenWiFi XT9 (Bedroom)", "wireless_5g1"],
+      ["tv", "ZenWiFi XT9 (Living room)", "wireless_2g1"],
+    ].flatMap(([id, node, link]) => [
+      [`device_tracker.${id}`, id, "client", "home", { source_type: "router", active_mac: "02:00:00:00:01:01" }],
+      [`sensor.${id}_node`, id, "monitored_node", node, {}],
+      [`sensor.${id}_connection`, id, "monitored_connection", link, { device_class: "enum" }],
+    ]),
+  ]
+);
+
+export const integrations = { unifi, firewalla, deco, opnsense, asuswrt, asusrouter };
 // The reference router of the README's first screenshots.
 export const { states, entities, devices } = unifi;

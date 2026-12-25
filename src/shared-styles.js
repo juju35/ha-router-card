@@ -4,6 +4,7 @@
 import { ICONS, devicePic, kindIcon, rcIsNight, rcSceneSvg, svgIcon, textWidth } from "./pictures.js";
 import { CONFIRM_GUARD_MS, bootSec, esc, fireMoreInfo, fmtRate, level, morph, noValue, num, onlineOf, sameSig, t, threshold, tn, toBps, watchOutside } from "./helpers.js";
 import { boxFor, deviceName, refId, speedtestOf, stateOf } from "./entity-discovery.js";
+import { meshEntities, meshRefs } from "./mesh-topology.js";
 
 export const BASE_STYLE = `
   :host { display: block; }
@@ -587,6 +588,7 @@ export class RouterBase extends HTMLElement {
       ...box.nodes.flatMap((n) => [n.online, n.clients]),
       ...box.trackers,
       ...box.wlanClients,
+      ...meshEntities(meshRefs(h, box, this._config)),
     ];
     for (const ref of refs) if (ref) sig.push(h.states[refId(ref)]);
     for (const id of Object.values(speedtestOf(h, box, this._config) || {})) sig.push(h.states[id]);

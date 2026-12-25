@@ -6,6 +6,7 @@ import "./i18n/strings.js";
 import "./pictures.js";
 import "./helpers.js";
 import "./entity-discovery.js";
+import "./mesh-topology.js";
 import "./shared-styles.js";
 import "./full-card.js";
 import "./mini-card.js";
