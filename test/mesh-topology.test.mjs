@@ -120,16 +120,35 @@ const old = () => {
   return hass;
 };
 
-test("AsusRouter 0.x: link from the attributes, the last known one of an offline node; Ethernet and unmatched radios have no parent", () => {
+test("AsusRouter 0.x: link from the attributes, the last known one of an offline node; two units may be the parent of the last", () => {
   assert.deepEqual(summary(topology(old())), {
-    tree: "rt{n2[wireless 2.4-1 last]}",
-    orphans: "n3[wireless 5-2](Phone) n1[wired]",
+    tree: "rt{n2[wireless 2.4-1 last] n1[wired]}",
+    orphans: "n3[wireless 5-2](Phone)",
     lost: "",
     partial: true,
   });
   const out = html(old());
   assert.match(out, /RSSI -61 dBm/);
   assert.equal(out.split("last known value").length - 1, 1);
+});
+
+test("AsusRouter 0.x: the level tells the parent only when a single unit fits", () => {
+  const at = (levels) => {
+    const hass = old();
+    for (const [name, level] of Object.entries(levels)) {
+      const a = hass.states[`binary_sensor.aimesh_${name}`].attributes;
+      if (level === null) delete a.level;
+      else a.level = level;
+    }
+    return summary(topology(hass));
+  };
+  // The unmatched radio at level 2: under the only unit of level 1.
+  assert.equal(at({ rp_ax58: 2 }).tree, "rt{n2[wireless 2.4-1 last]{n3[wireless 5-2](Phone)} n1[wired]}");
+  assert.equal(at({ rp_ax58: 2 }).partial, false);
+  // A cable under a Wi-Fi unit, a level nobody is above, a unit without a level: nothing is guessed.
+  assert.match(at({ rt_ax86u: 1 }).orphans, /n1\[wired\]/);
+  assert.match(at({ rp_ax58: 3 }).orphans, /n3/);
+  assert.match(at({ rp_ax56: null }).orphans, /n3.*n1/);
 });
 
 test("show_topology: false keeps the list; show_nodes: false hides both; other integrations are unchanged", () => {

@@ -111,7 +111,7 @@ export const meshRefs = (hass, box, config) => {
 export const meshEntities = (refs) =>
   refs ? [...refs.nodes.flatMap((n) => [n.online, n.backhaul, n.rssi, n.clients]), refs.root.online, refs.root.clients, ...refs.clients.flatMap((c) => [c.node, c.link, ...c.trackers])].filter(Boolean).map(refId) : [];
 
-// The backhaul of a unit: { link, status, parent, last, rssi }. `status` is "ok", "unknown" (no value, or nothing says
+// The backhaul of a unit: { link, status, parent, last, rssi, level }. `status` is "ok", "unknown" (no value, or nothing says
 // it) or "unavailable"; `last` marks a value kept from before the unit went offline.
 export const meshBackhaul = (hass, n) => {
   const s = hass.states[n.backhaul || n.legacy];
@@ -124,7 +124,21 @@ export const meshBackhaul = (hass, n) => {
   // 0.x updates these attributes only while the unit is online: once it is offline they are its last known link.
   const p = a.parent && typeof a.parent === "object" ? a.parent : null;
   const link = meshLink(p?.connection);
-  return { link, status: link ? "ok" : "unknown", parent: macOf(p?.mac), last: !!link && onlineOf(s) === false, rssi: num({ state: p?.rssi }) };
+  return { link, status: link ? "ok" : "unknown", parent: macOf(p?.mac), last: !!link && onlineOf(s) === false, rssi: num({ state: p?.rssi }), level: num({ state: a.level }) };
+};
+
+// AsusRouter 0.x gives the address of the parent's radio, seldom that of a unit, and none on a cable; but it gives each
+// unit's level, the Wi-Fi hops up to the router (0 on a cable to it). A wireless unit hangs from one a level above, a
+// wired one of level 0 from another of level 0: the parent is known when a single unit fits. Null otherwise, or when a
+// unit has no level.
+export const levelParent = (n, root, nodes) => {
+  const level = n.up.level;
+  if (!Number.isInteger(level) || !n.up.link || nodes.some((x) => !Number.isInteger(x.up.level))) return null;
+  const wired = n.up.link.kind === "wired";
+  if (wired ? level !== 0 : level < 1) return null;
+  const above = wired ? 0 : level - 1;
+  const fits = [...(above === 0 ? [root] : []), ...nodes.filter((x) => x !== n && x.up.level === above)];
+  return fits.length === 1 ? fits[0] : null;
 };
 
 // The unit a client is on: { node, status, last, link }, or null when nothing is to be shown (an absent client without
@@ -171,7 +185,7 @@ export const meshTopology = (hass, refs) => {
   const byId = new Map(units.map((n) => [n.id, n]));
   const parentOf = new Map();
   for (const n of nodes) {
-    const parent = n.parent ? meshFind(units, n.parent) || (n.parent.toLowerCase() === "router" ? root : null) : units.find((x) => n.up.parent && x.macs.includes(n.up.parent));
+    const parent = n.parent ? meshFind(units, n.parent) || (n.parent.toLowerCase() === "router" ? root : null) : units.find((x) => n.up.parent && x.macs.includes(n.up.parent)) || levelParent(n, root, nodes);
     if (parent && parent !== n) parentOf.set(n, parent);
   }
   // Units going round in circles: none of them has a known way up, so each is listed apart.

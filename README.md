@@ -255,11 +255,11 @@ With [AsusRouter](https://github.com/Vaskivskyi/ha-asusrouter), the AiMesh nodes
 |---|---|---|
 | Node online / offline | *Connected* binary sensor | *AiMesh …* binary sensor |
 | Link: Ethernet, Wi-Fi 2.4 / 5 / 6 GHz, MLO, MoCA, powerline | State of the *Backhaul* sensor | `parent.connection` attribute (Ethernet or Wi-Fi) |
-| Parent | `parent` attribute of the *Backhaul* sensor | `parent.mac` attribute, the address of the parent's radio: matched only when it is also the address of a node. None on Ethernet |
+| Parent | `parent` attribute of the *Backhaul* sensor | `parent.mac` attribute, the address of the parent's radio, when it is also the address of a node; else the `level` attributes (Wi-Fi hops up to the router), when a single node can be the parent |
 | Signal | *Backhaul RSSI* sensor, **disabled by default**: enable it on the node's device page | `parent.rssi` attribute |
 | Clients of a node | *Node* and *Connection* sensors of the clients you monitor (**Monitored client** in the integration) | `node` and `connection_type` attributes of the trackers |
 
-- **Partial**: a node whose parent is not known (not reported, not a known node, or going round in circles) is listed apart under *Parent unknown*, with what hangs from it, and the topology is marked *Partial*. This is the normal state of a node that is offline with AsusRouter 1.x, and of the Ethernet nodes with 0.x.
+- **Partial**: a node whose parent is not known (not reported, not a known node, or going round in circles) is listed apart under *Parent unknown*, with what hangs from it, and the topology is marked *Partial*. This is the normal state of a node that is offline with AsusRouter 1.x, and with 0.x of the nodes that several others could be the parent of (an Ethernet node beside the router, say).
 - **Unavailable, unknown, last known**: *Unavailable* is an entity Home Assistant has no value for, *Unknown* a value the integration does not tell. *Last known value* is shown only when the integration keeps one: the link of an offline node (0.x), and the node of a client that has left (integration versions after 1.0, which keep the client's device linked to it).
 - Two nodes of the same name cannot be told apart by the *Node* sensor of a client: give each its own name in the ASUS app. The client is listed under *Clients on an unknown unit* meanwhile.
 - Up to 12 clients are named per node, the others counted.

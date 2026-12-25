@@ -3,7 +3,7 @@
 ## 1.7.0 - 2026-12-25
 
 ### Features
-- **Mesh topology** (#47): with [AsusRouter](https://github.com/Vaskivskyi/ha-asusrouter), the AiMesh nodes are drawn as a tree under the router, on the full card and the detail view of the mini card. Each node shows its link (Ethernet, Wi-Fi with its band, MLO, MoCA, powerline), its signal when the *Backhaul RSSI* sensor is enabled, and the monitored clients on it. A node whose parent is not known is listed apart and the topology is marked partial; unavailable, unknown and last known values each say so. `show_topology: false` keeps the plain list.
+- **Mesh topology** (#47): with [AsusRouter](https://github.com/Vaskivskyi/ha-asusrouter), the AiMesh nodes are drawn as a tree under the router, on the full card and the detail view of the mini card. Each node shows its link (Ethernet, Wi-Fi with its band, MLO, MoCA, powerline), its signal when the *Backhaul RSSI* sensor is enabled, and the monitored clients on it. A node whose parent is not known is listed apart and the topology is marked partial; unavailable, unknown and last known values each say so. With AsusRouter 0.x, which gives no usable parent for most nodes, it is found from their level when a single node fits. `show_topology: false` keeps the plain list.
 - `topology` option (YAML only): completes or corrects the units found, or describes the mesh of another integration.
 
 ### Fixes
