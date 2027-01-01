@@ -5,6 +5,7 @@ import { ICONS, svgIcon } from "./pictures.js";
 import { esc, fmtNum, fmtRate, fmtUptime, noValue, num, numLang, onlineOf, temperature, toBps } from "./helpers.js";
 import { boxFor, listDevices, refId, speedtestOf } from "./entity-discovery.js";
 import { meshRefs, meshTopology } from "./mesh-topology.js";
+import { SIGNAL_STYLE, signalButton, signalHtml, signalRefs } from "./mesh-signal.js";
 import { BANNER_STYLE, BASE_STYLE, RouterBase, spark } from "./shared-styles.js";
 
 // Clients named under a unit of the topology, the others counted ("+12").
@@ -122,7 +123,7 @@ export class RouterCard extends RouterBase {
     if (c.show_system !== false) parts.push(this._system(box, hist));
     if (c.show_nodes !== false) parts.push(this._nodes(box));
     if (c.show_lan !== false) parts.push(this._lan(box));
-    return `<style>${BASE_STYLE}${FULL_STYLE}${c.illustration !== false ? BANNER_STYLE : ""}</style>
+    return `<style>${BASE_STYLE}${FULL_STYLE}${SIGNAL_STYLE}${c.illustration !== false ? BANNER_STYLE : ""}</style>
       <ha-card style="--rc-brand:${box.profile.color}">
         ${this._header(box, true)}
         <div class="content">${parts.filter(Boolean).join("")}</div>
@@ -270,8 +271,20 @@ export class RouterCard extends RouterBase {
     return `${topo ? this._topology(topo) : ""}${list}`;
   }
 
+  // The units of the topology drawn now, by id.
+  _meshUnits(topo) {
+    const all = [];
+    const walk = (n) => {
+      all.push(n);
+      n.kids.forEach(walk);
+    };
+    [topo.root, ...topo.orphans].forEach(walk);
+    return all;
+  }
+
   // The mesh as a tree from the router; then, apart, the units whose parent is unknown and the clients on an unknown unit.
   _topology(topo) {
+    this._units = this._meshUnits(topo);
     const partial = topo.partial ? `<span class="chip warn partial" title="${esc(this._t("topology_partial_hint"))}">${esc(this._t("topology_partial"))}</span>` : "";
     const orphans = topo.orphans.length ? `<div class="sub-title">${esc(this._t("parent_unknown"))}</div>${topo.orphans.map((n) => this._meshNode(n)).join("")}` : "";
     const lost = topo.clients.length ? `<div class="sub-title">${esc(this._t("node_unknown"))}</div>${this._meshClients(topo.clients)}` : "";
@@ -282,7 +295,7 @@ export class RouterCard extends RouterBase {
   _meshNode(n) {
     const open = n.entity ? ` clickable" role="button" tabindex="0" data-entity="${esc(refId(n.entity))}"` : `"`;
     const kids = n.kids.length ? `<div class="kids">${n.kids.map((k) => this._meshNode(k)).join("")}</div>` : "";
-    return `<div class="branch" data-key="${esc(n.id)}"><div class="node unit"><div class="row${open}>${this._nodeCells(n)}</div>${n.up ? this._meshUplink(n) : ""}${this._meshClients(n.clients)}</div>${kids}</div>`;
+    return `<div class="branch" data-key="${esc(n.id)}"><div class="node unit"><div class="row${open}>${this._nodeCells(n)}</div>${n.up ? this._meshUplink(n) : ""}${this._meshSignal(n)}${this._meshClients(n.clients)}</div>${kids}</div>`;
   }
 
   // "Wi-Fi 5 GHz", "Ethernet"… The second radio of a band is numbered as in the integration ("5 GHz-2").
@@ -303,7 +316,27 @@ export class RouterCard extends RouterBase {
     const v = s ? num(s) : n.up.rssi;
     if (link?.kind === "wireless" && (s || v !== null)) parts.push(item(last ? "muted" : "", s && n.rssi, `RSSI ${v === null ? `· ${missing(s)}` : `${fmtNum(v, this._hass, this._config)} dBm`}`));
     if (last) parts.push(`<span class="muted last">${esc(this._t("last_known"))}</span>`);
+    if (this._hasSignal(n)) parts.push(signalButton(n, this._signalId === n.id, (k) => this._t(k)));
     return `<div class="uplink">${parts.join("")}</div>`;
+  }
+
+  // A unit whose signal can be drawn over 24 h: offline too, as that is when it is asked for, but not on a cable.
+  _hasSignal(n) {
+    if (this._config.show_history === false || !n.up || !signalRefs(n).length) return false;
+    const { link, rssi } = n.up;
+    return n.rssi ? !link || ["wireless", "mlo"].includes(link.kind) : link?.kind === "wireless" && rssi !== null;
+  }
+
+  // The signal of the unit opened, under its link.
+  _meshSignal(n) {
+    if (this._signalId !== n.id || !this._hasSignal(n)) return "";
+    return signalHtml(this._signal(n), {
+      hass: this._hass,
+      config: this._config,
+      t: (k) => this._t(k),
+      parentName: (mac) => this._units.find((x) => x.macs?.includes(mac))?.name || mac,
+      linkText: (link) => this._linkText(link),
+    });
   }
 
   _meshClients(clients) {

@@ -58,6 +58,7 @@ Entities are **discovered automatically**, you don't have to pick them one by on
 - System: CPU, RAM, disk and temperature gauges as neutral tiles of one height, the last 24 hours of CPU, RAM and disk at the foot of their tile (0-100 % scale), fans, load average
 - Mesh and network devices: every mesh unit, access point or switch of the router's integration, with its state and its clients (the main unit first on a mesh system)
 - Mesh topology (AsusRouter, or described in YAML): the units as a tree under the router, with the link of each to its parent (Ethernet, Wi-Fi and its band), its signal, and the clients known to be on it ([details](#mesh-topology))
+- Signal of a mesh node over the last 24 hours, with its outages, its missing readings and each change of parent or band ([details](#signal-over-24-h))
 - Local network: connected clients (with the wired / Wi-Fi / guest split when the integration gives it), and a tile per Wi-Fi network with a switch that turns it on, or off after a confirmation popup
 - A restart button at the top right of the full card reboots the device, after a confirmation popup; shown only when the integration exposes it
 - Colours turn orange / red when a threshold is crossed (CPU, RAM, disk, temperatures); every threshold can be set
@@ -222,7 +223,7 @@ rate_unit: bits
 | `animations` | both | `true` | The animations and the transitions: `false` stops everything that moves in this card, as the reduced motion setting of the system does for all of them |
 | `illustration_theme` | both | `auto` | `auto` (follows the Home Assistant theme: night with a dark theme, day with a light theme), `day` or `night` |
 | `show_network` | both | `true` | Download / upload rates (and WAN IP, uptime, latency, speed test on the full card) |
-| `show_history` | both | `true` | 24 h curves at the foot of the rate tiles and the CPU / RAM / disk gauge tiles, from the recorder's 5-minute statistics (sensors with a `state_class`): the curve breaks where the recorder has no data |
+| `show_history` | both | `true` | 24 h curves at the foot of the rate tiles and the CPU / RAM / disk gauge tiles, from the recorder's 5-minute statistics (sensors with a `state_class`): the curve breaks where the recorder has no data. Also the **24 h** button of the mesh nodes ([Signal over 24 h](#signal-over-24-h)) |
 | `show_speedtest` | both | `true` | The last speed test in the network section (download, upload and ping; its time on hover) |
 | `show_system` | both | `true` | CPU, RAM, disk and temperature gauges, fans and load average (CPU and hottest temperature on the mini card) |
 | `show_nodes` | both | `true` | Mesh units, access points and switches of the router's integration |
@@ -268,7 +269,7 @@ With [AsusRouter](https://github.com/Vaskivskyi/ha-asusrouter), the AiMesh nodes
 - Two nodes of the same name cannot be told apart by the *Node* sensor of a client: give each its own name in the ASUS app. The client is listed under *Clients on an unknown unit* meanwhile.
 - Up to 12 clients are named per node, the others counted.
 
-The card runs in the browser and only reads states: it creates no entity and **writes nothing to the Recorder**. The integration's own sensors are recorded by Home Assistant as usual; a signal changes often, so once enabled you may leave it out of the database (check the entity ids, they follow the language of Home Assistant):
+The card runs in the browser and only reads states: it creates no entity and **writes nothing to the Recorder**. The integration's own sensors are recorded by Home Assistant as usual; a signal changes often, so once enabled you may leave it out of the database, if you do without its [24 h curve](#signal-over-24-h) (check the entity ids, they follow the language of Home Assistant):
 
 ```yaml
 recorder:
@@ -276,6 +277,21 @@ recorder:
     entity_globs:
       - sensor.*_backhaul_rssi
 ```
+
+#### Signal over 24 h
+
+A node linked by Wi-Fi has a **24 h** button next to its signal. It opens, under the node, the signal of its link over the last 24 hours, in dBm:
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-router-card/main/screenshots/mesh-signal.png" alt="signal of a mesh node over 24 h" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-router-card/main/screenshots/mesh-signal-dark.png" alt="signal of a mesh node over 24 h dark" width="400"> |
+
+- **Changes**: a numbered mark, and a line that says when, for each change of parent or of band. The curve stops at a change of parent, as it is another link from there.
+- **Outage** (red): only while the integration says the node is offline.
+- **No reading** (hatched): the node is not said to be offline, but no signal was recorded, or the sensor was unavailable.
+- **Wired** (grey): the node was on a cable, which has no signal.
+
+Everything comes from the history Home Assistant already has, read when the curve is opened and then every 5 minutes at most while it stays open: nothing more is asked to the router. It needs the *Backhaul RSSI* sensor (AsusRouter 1.0 and later) **turned on and recorded**: with the exclusion above, the card says that no signal was recorded. With `topology`, the `rssi`, `online` and `backhaul` entities of the unit are used. `show_history: false` removes the button.
 
 #### Describing the mesh in YAML
 

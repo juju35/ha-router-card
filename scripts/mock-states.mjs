@@ -227,3 +227,29 @@ const asusrouter = mock(
 export const integrations = { unifi, firewalla, deco, opnsense, asuswrt, asusrouter };
 // The reference router of the README's first screenshots.
 export const { states, entities, devices } = unifi;
+
+// What the recorder holds of the bedroom node's link over the 24 h before `end`, as history/history_during_period answers:
+// a signal that moves, an outage in the night, readings missing in the morning, then a change of parent and of band.
+export const signalHistory = (end) => {
+  const h = (ago) => (end - ago * 36e5) / 1000;
+  const rssi = [];
+  for (let i = 0; i < 288; i++) {
+    const ago = 24 - i / 12;
+    const v = ago > 6.4 ? -69 + 5 * Math.sin(i * 0.05) + 2 * Math.sin(i * 1.7) : -57 + 2 * Math.sin(i * 0.09) + 1.5 * Math.sin(i * 1.3);
+    rssi.push({ s: (ago < 17.5 && ago > 16.6) || (ago < 11 && ago > 9.2) ? "unavailable" : String(Math.round(v)), a: {}, lu: h(ago) });
+  }
+  return {
+    "sensor.zenwifi_xt9_bedroom_backhaul_rssi": rssi,
+    "sensor.zenwifi_xt9_bedroom_backhaul": [
+      { s: "wireless_5g1", a: { parent: "02:00:00:00:00:10" }, lu: h(24) },
+      { s: "unavailable", a: {}, lu: h(17.5) },
+      { s: "wireless_5g1", a: { parent: "02:00:00:00:00:10" }, lu: h(16.6) },
+      { s: "wireless_5g2", a: { parent: "02:00:00:00:00:20" }, lu: h(6.4) },
+    ],
+    "binary_sensor.zenwifi_xt9_bedroom_connected": [
+      { s: "on", a: {}, lu: h(24) },
+      { s: "off", a: {}, lu: h(17.5) },
+      { s: "on", a: {}, lu: h(16.6) },
+    ],
+  };
+};

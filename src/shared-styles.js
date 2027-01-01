@@ -5,6 +5,7 @@ import { ICONS, devicePic, kindIcon, rcIsNight, rcSceneSvg, svgIcon, textWidth }
 import { CONFIRM_GUARD_MS, bootSec, esc, fireMoreInfo, fmtRate, level, morph, noValue, num, onlineOf, sameSig, t, threshold, tn, toBps, watchOutside } from "./helpers.js";
 import { boxFor, deviceName, refId, speedtestOf, stateOf } from "./entity-discovery.js";
 import { meshEntities, meshRefs } from "./mesh-topology.js";
+import { SIGNAL_WINDOW, signalOf, signalRefs } from "./mesh-signal.js";
 
 export const BASE_STYLE = `
   :host { display: block; }
@@ -313,6 +314,13 @@ export class RouterBase extends HTMLElement {
       if (action?.dataset.action === "restart") return this._confirmRestart();
       // A Wi-Fi switch turns its Wi-Fi on at once, and off after a confirmation popup.
       if (action?.dataset.action === "wifi") return this._toggleWifi(action.dataset.id);
+      // The 24 h signal of a mesh unit, one open at a time.
+      if (action?.dataset.action === "signal") {
+        const { id } = action.dataset;
+        this._signalId = this._signalId === id ? null : id;
+        this._update();
+        return;
+      }
       const el = path.find((n) => n.dataset?.entity);
       if (el) fireMoreInfo(this, el.dataset.entity);
     });
@@ -379,8 +387,9 @@ export class RouterBase extends HTMLElement {
     window.removeEventListener("pointerup", this._onPressEnd, true);
     window.removeEventListener("pointercancel", this._onPressEnd, true);
     // Left (another dashboard view, a conditional card hidden): back to the defaults, so that the card does not come
-    // back with its popup open.
+    // back with its popup open, nor with the signal of a unit.
     this._dialog = null;
+    this._signalId = null;
   }
 
   // Calls a Home Assistant service on an entity. A failed call is logged (Home Assistant already shows a toast).
@@ -627,6 +636,39 @@ export class RouterBase extends HTMLElement {
         });
     }
     return this._histKey === key ? this._hist : null;
+  }
+
+  // The signal of a mesh unit over 24 h, read from the recorder when it is opened, then every 5 minutes while it stays so;
+  // null until the answer comes. Without a recorder, or without rights to read it, it is empty.
+  _signal(n) {
+    const ids = signalRefs(n);
+    const key = JSON.stringify([n.id, ids]);
+    const had = this._signalOf?.key === key ? this._signalOf : null;
+    if (had && Date.now() - had.at <= HIST_REFRESH) return had.data;
+    const end = Date.now();
+    const start = end - SIGNAL_WINDOW;
+    const ask = { key, at: end, data: had?.data ?? null };
+    this._signalOf = ask;
+    const done = (history) => {
+      if (this._signalOf !== ask) return;
+      ask.data = { start, end, ...signalOf(history, n, start, end) };
+      this._update();
+    };
+    Promise.resolve()
+      .then(() =>
+        this._hass.callWS({
+          type: "history/history_during_period",
+          start_time: new Date(start).toISOString(),
+          end_time: new Date(end).toISOString(),
+          entity_ids: ids,
+          include_start_time_state: true,
+          significant_changes_only: false,
+          minimal_response: false,
+          no_attributes: false,
+        }),
+      )
+      .then(done, () => done(null));
+    return ask.data;
   }
 
   _update(sig) {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.0 - 2027-01-02
+
+### Features
+- **Signal of a mesh node over 24 h**: a **24 h** button next to the signal of a node linked by Wi-Fi opens its curve in dBm, with a numbered mark at each change of parent or band. The curve stops when the parent changes; an outage (the node is said to be offline) and a missing reading are drawn apart. It only reads the history Home Assistant has: nothing more is asked to the router (#59).
+
 ## 1.8.0 - 2027-01-01
 
 ### Features
