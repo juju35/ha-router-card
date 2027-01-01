@@ -73,6 +73,7 @@ export default {
   show_subtitle: "Показывать подзаголовок",
   show_image: "Показывать изображение устройства",
   show_logo: "Показывать логотип марки",
+  animations: "Анимации",
   illustration: "Иллюстрированный заголовок",
   illustration_theme: "Тема иллюстрации",
   theme_auto: "Автоматически (следует теме)",

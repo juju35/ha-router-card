@@ -54,6 +54,7 @@ export class RouterEditorBase extends HTMLElement {
           { name: "show_image", selector: { boolean: {} } },
           { name: "show_logo", selector: { boolean: {} } },
           { name: "illustration", selector: { boolean: {} } },
+          { name: "animations", selector: { boolean: {} } },
           ...this.constructor.toggles.map((name) => ({ name, selector: { boolean: {} } })),
         ],
       },
@@ -111,7 +112,7 @@ export class RouterEditorBase extends HTMLElement {
         const config = { ...ev.detail.value, entities: cleanEntities(ev.detail.value.entities) };
         for (const [k, v] of Object.entries(config)) {
           // Keep the YAML minimal: drop empty values and options left at their default.
-          if (v === "" || v === undefined || v === null || ((k.startsWith("show_") || k === "zoom" || k === "illustration") && v === true) || (k === "rate_unit" && v === "bytes") || (k === "illustration_theme" && v === "auto") || THRESHOLDS[k] === v)
+          if (v === "" || v === undefined || v === null || ((k.startsWith("show_") || k === "zoom" || k === "illustration" || k === "animations") && v === true) || (k === "rate_unit" && v === "bytes") || (k === "illustration_theme" && v === "auto") || THRESHOLDS[k] === v)
             delete config[k];
         }
         this._config = config;
@@ -132,7 +133,7 @@ export class RouterEditorBase extends HTMLElement {
     if (this._dataFor !== this._config) {
       this._dataFor = this._config;
       const data = { rate_unit: "bytes", kind: "", illustration_theme: "auto", ...THRESHOLDS, ...this._config };
-      for (const name of ["show_title", "show_subtitle", "show_image", "show_logo", "illustration", ...this.constructor.toggles]) if (data[name] === undefined) data[name] = true;
+      for (const name of ["show_title", "show_subtitle", "show_image", "show_logo", "illustration", "animations", ...this.constructor.toggles]) if (data[name] === undefined) data[name] = true;
       this._form.data = data;
     }
     // The schema (devices, detected kind, language) is built again only when the registries, the set of states, the

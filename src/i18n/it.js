@@ -70,6 +70,7 @@ export default {
   show_subtitle: "Mostra il sottotitolo",
   show_image: "Mostra l'immagine del dispositivo",
   show_logo: "Mostra il logo del marchio",
+  animations: "Animazioni",
   illustration: "Intestazione illustrata",
   illustration_theme: "Tema dell'illustrazione",
   theme_auto: "Automatico (segue il tema)",

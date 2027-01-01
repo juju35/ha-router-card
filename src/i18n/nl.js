@@ -71,6 +71,7 @@ export default {
   show_subtitle: "Ondertitel tonen",
   show_image: "Afbeelding van het apparaat tonen",
   show_logo: "Merklogo tonen",
+  animations: "Animaties",
   illustration: "Geïllustreerde koptekst",
   illustration_theme: "Thema van de illustratie",
   theme_auto: "Automatisch (volgt het thema)",

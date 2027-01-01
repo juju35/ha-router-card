@@ -72,6 +72,7 @@ export default {
   show_subtitle: "Show subtitle",
   show_image: "Show the device picture",
   show_logo: "Show the brand logo",
+  animations: "Animations",
   illustration: "Illustrated header",
   illustration_theme: "Illustration theme",
   theme_auto: "Automatic (follows the theme)",

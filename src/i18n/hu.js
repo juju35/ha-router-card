@@ -70,6 +70,7 @@ export default {
   show_subtitle: "Alcím megjelenítése",
   show_image: "Eszközkép megjelenítése",
   show_logo: "Márkalogó megjelenítése",
+  animations: "Animációk",
   illustration: "Illusztrált fejléc",
   illustration_theme: "Az illusztráció témája",
   theme_auto: "Automatikus (a témát követi)",

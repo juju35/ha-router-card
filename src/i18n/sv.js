@@ -71,6 +71,7 @@ export default {
   show_subtitle: "Visa undertitel",
   show_image: "Visa bild av enheten",
   show_logo: "Visa märkets logotyp",
+  animations: "Animationer",
   illustration: "Illustrerad rubrik",
   illustration_theme: "Illustrationens tema",
   theme_auto: "Automatiskt (följer temat)",

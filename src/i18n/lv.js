@@ -72,6 +72,7 @@ export default {
   show_subtitle: "Rādīt apakšvirsrakstu",
   show_image: "Rādīt ierīces attēlu",
   show_logo: "Rādīt zīmola logotipu",
+  animations: "Animācijas",
   illustration: "Ilustrēta galvene",
   illustration_theme: "Ilustrācijas tēma",
   theme_auto: "Automātiski (pēc tēmas)",

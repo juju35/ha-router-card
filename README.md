@@ -219,6 +219,7 @@ rate_unit: bits
 | `show_image` | both | `true` | Show the drawing of the kind of device |
 | `show_logo` | both | `true` | Show the header icon, coloured with the WAN state, with the brand logo (opens the brand website when clicked) |
 | `illustration` | both | `true` | Illustrated header (network scene with the device's drawing, WAN state, clients); `false` for the classic header |
+| `animations` | both | `true` | The animations and the transitions: `false` stops everything that moves in this card, as the reduced motion setting of the system does for all of them |
 | `illustration_theme` | both | `auto` | `auto` (follows the Home Assistant theme: night with a dark theme, day with a light theme), `day` or `night` |
 | `show_network` | both | `true` | Download / upload rates (and WAN IP, uptime, latency, speed test on the full card) |
 | `show_history` | both | `true` | 24 h curves at the foot of the rate tiles and the CPU / RAM / disk gauge tiles, from the recorder's 5-minute statistics (sensors with a `state_class`): the curve breaks where the recorder has no data |

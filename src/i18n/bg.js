@@ -71,6 +71,7 @@ export default {
   show_subtitle: "Покажи подзаглавието",
   show_image: "Покажи изображението на устройството",
   show_logo: "Покажи логото на марката",
+  animations: "Анимации",
   illustration: "Илюстрирана заглавна част",
   illustration_theme: "Тема на илюстрацията",
   theme_auto: "Автоматично (следва темата)",
