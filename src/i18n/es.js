@@ -71,6 +71,7 @@ export default {
   show_subtitle: "Mostrar el subtítulo",
   show_image: "Mostrar la imagen del equipo",
   show_logo: "Mostrar el logotipo de la marca",
+  animations: "Animaciones",
   illustration: "Encabezado ilustrado",
   illustration_theme: "Tema de la ilustración",
   theme_auto: "Automático (sigue el tema)",

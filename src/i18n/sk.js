@@ -73,6 +73,7 @@ export default {
   show_subtitle: "Zobraziť podnadpis",
   show_image: "Zobraziť obrázok zariadenia",
   show_logo: "Zobraziť logo značky",
+  animations: "Animácie",
   illustration: "Ilustrovaná hlavička",
   illustration_theme: "Téma ilustrácie",
   theme_auto: "Automaticky (podľa témy)",

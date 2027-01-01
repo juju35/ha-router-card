@@ -72,6 +72,7 @@ export default {
   show_subtitle: "Afișează subtitlul",
   show_image: "Afișează imaginea echipamentului",
   show_logo: "Afișează sigla mărcii",
+  animations: "Animații",
   illustration: "Antet ilustrat",
   illustration_theme: "Tema ilustrației",
   theme_auto: "Automat (urmează tema)",

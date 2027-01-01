@@ -73,6 +73,7 @@ export default {
   show_subtitle: "Prikaži podnaslov",
   show_image: "Prikaži sliko naprave",
   show_logo: "Prikaži logotip znamke",
+  animations: "Animacije",
   illustration: "Ilustrirana glava",
   illustration_theme: "Tema ilustracije",
   theme_auto: "Samodejno (sledi temi)",

@@ -71,6 +71,7 @@ export default {
   show_subtitle: "Εμφάνιση υπότιτλου",
   show_image: "Εμφάνιση εικόνας συσκευής",
   show_logo: "Εμφάνιση λογότυπου μάρκας",
+  animations: "Κινούμενα σχέδια",
   illustration: "Εικονογραφημένη κεφαλίδα",
   illustration_theme: "Θέμα εικονογράφησης",
   theme_auto: "Αυτόματο (ακολουθεί το θέμα)",
