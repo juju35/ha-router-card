@@ -8,7 +8,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { states, entities, devices, integrations, NOW } from "./mock-states.mjs";
+import { states, entities, devices, integrations, signalHistory, NOW } from "./mock-states.mjs";
 import { load } from "../test/load.mjs";
 import { freezeAnimations, saveIfChanged } from "./capture.mjs";
 
@@ -70,6 +70,11 @@ for (const theme of ["light", "dark"]) {
     if (name === "unifi") continue;
     shots.push({ file: `card-${name}${dark}`, type: "router-card", theme, width: 460, config: {}, mock });
   }
+  // The signal of a mesh node over 24 h, opened from its link.
+  shots.push({
+    file: `mesh-signal${dark}`, type: "router-card", theme, width: 460, mock: integrations.asusrouter, signal: "bedroom",
+    config: { show_network: false, show_system: false, show_lan: false },
+  });
 }
 
 // Animated header, one GIF per animated state, light and dark: WAN up, the WAN cable flows into the device, packets
@@ -93,12 +98,13 @@ async function openCard(browser, s) {
   await page.addScriptTag({ content: HA_CARD });
   await page.addScriptTag({ content: cardJs });
   await page.evaluate(
-    ({ type, config, zoom, dark, states, entities, devices }) => {
+    ({ type, config, zoom, signal, history, dark, states, entities, devices }) => {
       const el = document.createElement(type);
       el.setConfig({ type: `custom:${type}`, ...config });
       // Recorder statistics: a plausible 24 h rate curve for each rate sensor (busy evening, quiet night), 5-minute
       // rows from the requested start, with an hour without data in the early morning (the curve breaks there).
       const callWS = async (msg) =>
+        msg.type === "history/history_during_period" ? history :
         Object.fromEntries(
           (msg.statistic_ids || []).map((id, k) => [
             id,
@@ -116,8 +122,10 @@ async function openCard(browser, s) {
       // A mouse click (click count 1), not .click(): no focus ring on the button.
       if (zoom)
         el.shadowRoot.querySelector(".zoom").dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, detail: 1 }));
+      if (signal)
+        el.shadowRoot.querySelector(`[data-action="signal"][data-id="${signal}"]`).dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, detail: 1 }));
     },
-    { type: s.type, config: s.config, zoom: !!s.zoom, dark: s.theme === "dark", ...(s.mock || { states, entities, devices }) }
+    { type: s.type, config: s.config, zoom: !!s.zoom, signal: s.signal, history: s.signal ? signalHistory(Date.parse(NOW)) : null, dark: s.theme === "dark", ...(s.mock || { states, entities, devices }) }
   );
   return page;
 }
